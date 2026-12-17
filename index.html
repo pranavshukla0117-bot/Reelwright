@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reelwright – Text-to-Video Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#07070d; --panel:#0f0f19; --panel2:#151524; --line:#24243a; --line2:#34344f;
+  --text:#ecebf5; --mute:#8d8ca8; --ember:#ff7a3d; --violet:#7a5cff; --cyan:#3de0d0; --bad:#ff5d73; --ok:#4fe3a1;
+  --grad:linear-gradient(120deg,var(--ember),#ff4f8b 45%,var(--violet));
+  --display:"Syne","Trebuchet MS",system-ui,sans-serif;
+  --body:"Manrope",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --ar:1.7778;
+}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark;-webkit-text-size-adjust:100%}
+body{
+  font:15px/1.55 var(--body);color:var(--text);background:var(--ink);min-height:100vh;
+  background-image:
+    radial-gradient(900px 500px at 85% -10%,rgba(122,92,255,.20),transparent 60%),
+    radial-gradient(700px 500px at -10% 20%,rgba(255,122,61,.12),transparent 60%);
+  background-attachment:fixed;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px clamp(16px,3vw,40px)}
+.brand{font:800 22px var(--display);letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand i{width:26px;height:18px;border-radius:4px;background:var(--grad);position:relative;display:block}
+.brand i::after{content:"";position:absolute;right:-7px;top:4px;border:5px solid transparent;border-left:8px solid var(--violet);border-right:0}
+.conn{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.dot.off{background:var(--bad)}
+.ghost{background:transparent;border:1px solid var(--line2);border-radius:10px;padding:7px 12px;color:var(--text);transition:border-color .2s,background .2s}
+.ghost:hover{border-color:var(--violet);background:rgba(122,92,255,.1)}
+.ghost:disabled{opacity:.4;cursor:not-allowed}
+#cfg{display:none;margin:0 clamp(16px,3vw,40px) 8px;padding:14px;border:1px solid var(--line);border-radius:14px;background:var(--panel);gap:10px;flex-wrap:wrap;align-items:end}
+#cfg.open{display:flex}
+#cfg label{flex:1 1 280px;font-size:12px;color:var(--mute);display:grid;gap:4px}
+
+/* layout */
+main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(18px,3vw,44px);padding:8px clamp(16px,3vw,40px) 60px;max-width:1500px;margin:0 auto}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.controls{display:grid;gap:30px;align-content:start}
+section h2{font:700 19px var(--display);letter-spacing:-.01em;margin-bottom:4px}
+section>p.sub{color:var(--mute);font-size:13px;margin-bottom:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* prompt */
+.prompt{border:1px solid var(--line2);border-radius:18px;background:var(--panel);transition:border-color .25s,box-shadow .25s}
+.prompt:focus-within{border-color:var(--violet);box-shadow:0 0 0 4px rgba(122,92,255,.15)}
+.prompt textarea{width:100%;min-height:150px;resize:vertical;background:transparent;border:0;padding:16px 18px 6px;font-size:16px;line-height:1.6;outline:0}
+.prompt textarea::placeholder{color:#5d5c78}
+.prompt .bar{display:flex;justify-content:space-between;align-items:center;padding:8px 12px 12px 18px;gap:8px;flex-wrap:wrap}
+.count{font-size:12px;color:var(--mute)}
+.btn-sm{border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600;transition:transform .15s,border-color .2s}
+.btn-sm:hover{border-color:var(--ember)}
+.btn-sm:active{transform:scale(.96)}
+.btn-sm.hot{background:var(--grad);border:0;color:#fff}
+
+/* styles */
+.styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}
+.style{position:relative}
+.style input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.style .card{height:92px;border-radius:14px;padding:10px 12px;display:flex;align-items:flex-end;font-weight:700;font-size:14px;
+  background:var(--g),var(--panel);border:1px solid var(--line);position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.style .card::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 30%,rgba(7,7,13,.82))}
+.style .card span{position:relative}
+.style:hover .card{transform:translateY(-2px)}
+.style input:checked+.card{border-color:#fff;box-shadow:0 0 0 2px var(--violet),0 10px 30px -10px var(--violet)}
+.style input:checked+.card::after{content:"✓";position:absolute;top:8px;right:10px;font-size:12px;background:#fff;color:#000;border-radius:50%;width:20px;height:20px;display:grid;place-items:center}
+.style input:focus-visible+.card{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* settings */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:grid;gap:18px}
+.field{display:grid;gap:8px}
+.field>label,.field>.lbl{font-size:13px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between}
+.field>label b,.field>.lbl b{color:var(--text)}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{position:relative}
+.seg input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.seg span{display:block;padding:8px 14px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font-size:13px;font-weight:600;transition:all .2s}
+.seg input:checked+span{background:var(--grad);border-color:transparent;color:#fff}
+.seg input:disabled+span{opacity:.38;text-decoration:line-through;cursor:not-allowed}
+.seg input:disabled{cursor:not-allowed}
+.seg input:focus-visible+span{outline:2px solid var(--cyan);outline-offset:2px}
+input[type=range]{width:100%;accent-color:var(--ember);height:28px}
+select,.num{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;padding:9px 10px;width:100%}
+.num{width:84px}
+select:disabled,.num:disabled,fieldset:disabled{opacity:.45;cursor:not-allowed}
+fieldset{border:0;padding:0;display:grid;gap:14px;min-width:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.hint{font-size:12px;color:var(--mute)}
+.badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,93,115,.14);color:var(--bad);border:1px solid rgba(255,93,115,.3)}
+.badge.ok{background:rgba(79,227,161,.12);color:var(--ok);border-color:rgba(79,227,161,.3)}
+
+/* audio mode cards */
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.modes{grid-template-columns:1fr}}
+.mode{position:relative}
+.mode input{position:absolute;opacity:0;inset:0;cursor:pointer;z-index:1}
+.mode input:disabled{cursor:not-allowed}
+.mode .m{height:100%;padding:14px;border:1px solid var(--line2);border-radius:14px;background:var(--panel2);display:grid;gap:4px;transition:all .2s}
+.mode .m strong{font:700 15px var(--display);display:flex;justify-content:space-between;gap:8px;align-items:center}
+.mode .m small{color:var(--mute);font-size:12.5px}
+.mode input:checked+.m{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan),0 12px 30px -14px var(--cyan);background:linear-gradient(160deg,rgba(61,224,208,.1),var(--panel2))}
+.mode input:disabled+.m{opacity:.6}
+.mode input:focus-visible+.m{outline:2px solid var(--cyan);outline-offset:2px}
+
+/* stage */
+.stage{position:sticky;top:12px;align-self:start;display:grid;gap:14px}
+@media(max-width:980px){.stage{position:static;order:-1}}
+.viewport{display:grid;place-items:center;min-height:200px;padding:14px;border-radius:22px;background:#04040a;border:1px solid var(--line)}
+.frame{
+  width:min(100%,calc(52vh * var(--ar)));aspect-ratio:var(--ar);position:relative;border-radius:10px;overflow:hidden;
+  background:linear-gradient(135deg,#171730,#0b0b16 60%,#241126);transition:width .55s cubic-bezier(.2,.8,.2,1);
+}
+.frame::before,.frame::after{content:"";position:absolute;width:18px;height:18px;border:2px solid rgba(255,255,255,.35);pointer-events:none;z-index:3}
+.frame::before{top:10px;left:10px;border-right:0;border-bottom:0}
+.frame::after{bottom:10px;right:10px;border-left:0;border-top:0}
+.frame video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:2}
+.overlay{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;z-index:1;gap:6px;align-content:center}
+.overlay .big{font:800 clamp(26px,5vw,44px) var(--display);letter-spacing:-.03em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.overlay small{color:var(--mute)}
+.frame.busy{background:linear-gradient(115deg,#171730 30%,#2a1a3f 50%,#171730 70%);background-size:250% 100%;animation:sheen 2.2s linear infinite}
+@keyframes sheen{to{background-position:-250% 0}}
+.hidden{display:none!important}
+
+.meter{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--grad);border-radius:99px;transition:width .6s ease}
+.meta{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);gap:10px}
+.meta b{color:var(--text)}
+.scenes{display:grid;gap:6px;max-height:210px;overflow:auto;padding-right:4px}
+.scene{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13px}
+.scene .ic{width:18px;height:18px;border-radius:50%;border:2px solid var(--line2)}
+.scene.run{border-color:var(--ember)}
+.scene.run .ic{border-color:var(--ember);border-top-color:transparent;animation:spin .8s linear infinite}
+.scene.done .ic{background:var(--ok);border-color:var(--ok)}
+.scene.fail .ic{background:var(--bad);border-color:var(--bad)}
+.scene em{font-style:normal;color:var(--mute);font-size:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.err{padding:12px 14px;border-radius:12px;border:1px solid rgba(255,93,115,.45);background:rgba(255,93,115,.08);color:#ffc2cb;font-size:14px}
+.err b{color:var(--bad)}
+.note{padding:12px 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel);font-size:13px;color:var(--mute)}
+
+.dock{position:sticky;bottom:0;padding:14px 0 6px;background:linear-gradient(180deg,transparent,var(--ink) 40%);display:flex;gap:10px;z-index:5}
+.go{flex:1;border:0;border-radius:16px;padding:16px 22px;font:800 17px var(--display);letter-spacing:-.01em;color:#fff;background:var(--grad);
+  box-shadow:0 14px 40px -12px rgba(255,79,139,.6);transition:transform .15s,filter .2s,box-shadow .2s;display:flex;justify-content:center;align-items:center;gap:10px}
+.go:hover{filter:brightness(1.1)}
+.go:active{transform:scale(.985)}
+.go:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed;box-shadow:none}
+.spin{width:16px;height:16px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:spin .7s linear infinite}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.dl{display:inline-flex;align-items:center;gap:8px;padding:11px 18px;border-radius:12px;background:var(--ok);color:#04150d;font-weight:800;text-decoration:none}
+.up{display:grid;gap:8px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i></i>Reelwright</div>
+  <div class="conn"><span class="dot" id="dot"></span><span id="connText">Checking backend…</span>
+    <button class="ghost" id="cfgBtn" type="button" aria-expanded="false" aria-controls="cfg">Backend</button></div>
+</header>
+
+<div id="cfg">
+  <label>Backend URL
+    <input id="baseUrl" class="num" style="width:100%" type="url" placeholder="http://127.0.0.1:8000" spellcheck="false">
+  </label>
+  <button class="btn-sm hot" id="saveCfg" type="button">Save and test</button>
+</div>
+
+<main>
+  <div class="controls">
+    <section>
+      <h2>Describe your video</h2>
+      <p class="sub">Say who or what is on screen, what happens, and the mood. Specific prompts give better scenes.</p>
+      <div class="prompt">
+        <label class="sr" for="prompt">Video prompt</label>
+        <textarea id="prompt" maxlength="2000" placeholder="A lighthouse keeper in a storm lights the beacon just as a ship appears through the waves…"></textarea>
+        <div class="bar">
+          <span class="count"><span id="cnt">0</span> / 2000</span>
+          <div class="row">
+            <button class="btn-sm" id="clear" type="button">Clear prompt</button>
+            <button class="btn-sm hot" id="enhance" type="button" title="Adds cinematic detail locally, without calling the backend">Enhance prompt</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Art style</h2>
+      <p class="sub">Pick the look of every scene.</p>
+      <div class="styles" id="styles" role="radiogroup" aria-label="Art style"></div>
+    </section>
+
+    <section>
+      <h2>Video settings</h2>
+      <div class="panel">
+        <div class="field">
+          <label for="dur">Duration <b id="durOut">15 seconds</b></label>
+          <input type="range" id="dur" min="5" max="60" step="1" value="15">
+        </div>
+        <div class="field">
+          <span class="lbl">Aspect ratio</span>
+          <div class="seg" id="ratios"></div>
+          <div class="row hidden" id="customRow">
+            <input class="num" id="cw" type="number" min="1" max="32" value="4" aria-label="Ratio width">
+            <span>:</span>
+            <input class="num" id="ch" type="number" min="1" max="32" value="3" aria-label="Ratio height">
+            <span class="hint">Between 1:4 and 4:1</span>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Resolution <span class="hint" id="resHint"></span></span>
+          <div class="seg" id="resolutions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Voice and audio</h2>
+      <p class="sub">Choose whether the video is generated with a voice or silent.</p>
+      <div class="panel">
+        <div class="modes" role="radiogroup" aria-label="Audio mode">
+          <label class="mode"><input type="radio" name="amode" value="voice" id="modeVoice">
+            <span class="m"><strong>Generate with voice <span class="badge hidden" id="voiceBadge">Unavailable</span></strong>
+            <small>Narration or character dialogue is generated with the video.</small></span></label>
+          <label class="mode"><input type="radio" name="amode" value="none" id="modeNone" checked>
+            <span class="m"><strong>No voice</strong>
+            <small>Silent video. Upload your own audio after it is generated.</small></span></label>
+        </div>
+
+        <fieldset id="voiceFields" class="hidden">
+          <div class="note hidden" id="voiceNote"></div>
+          <div class="grid2">
+            <div class="field"><label for="vGender">Voice</label><select id="vGender"></select></div>
+            <div class="field"><label for="vAge">Age</label><select id="vAge"></select></div>
+            <div class="field"><label for="vTone">Tone</label><select id="vTone"></select></div>
+            <div class="field"><label for="vAccent">Accent</label><select id="vAccent"></select></div>
+            <div class="field"><label for="vLang">Language</label><select id="vLang"></select></div>
+            <div class="field"><label for="vKind">Delivery</label><select id="vKind"></select></div>
+          </div>
+          <div class="field"><label for="vSpeed">Voice speed <b id="vSpeedOut">1.0×</b></label>
+            <input type="range" id="vSpeed" min="0.7" max="1.4" step="0.05" value="1"></div>
+        </fieldset>
+
+        <div id="noneInfo" class="grid2" style="grid-template-columns:1fr">
+          <p class="hint">Your video is generated silent. When it finishes, an upload control appears under the preview so you can add your own audio.</p>
+          <div class="row" id="extras"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="dock">
+      <button class="go" id="go" type="button"><span id="goText">Generate video</span></button>
+    </div>
+  </div>
+
+  <aside class="stage" aria-live="polite">
+    <div class="viewport">
+      <div class="frame" id="frame">
+        <video id="video" class="hidden" controls playsinline></video>
+        <div class="overlay" id="overlay">
+          <div class="big" id="ovBig">Your film starts here</div>
+          <small id="ovSmall">16:9, 1280 × 720</small>
+        </div>
+      </div>
+    </div>
+
+    <div id="progress" class="hidden" style="display:grid;gap:10px">
+      <div class="meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="meter"><i id="bar"></i></div>
+      <div class="meta"><span id="stage">Waiting</span><b id="pct">0%</b></div>
+      <div class="meta"><span id="curScene"></span><span id="jobId"></span></div>
+      <div class="scenes" id="scenes"></div>
+    </div>
+
+    <div class="err hidden" id="err" role="alert"></div>
+
+    <div class="actions hidden" id="doneBar">
+      <a class="dl" id="dl" href="#" download="video.mp4">Download MP4</a>
+    </div>
+
+    <div class="up hidden" id="upBox">
+      <label class="lbl hint" for="audioFile">Add your own audio to this video</label>
+      <div class="row">
+        <input type="file" id="audioFile" accept="audio/*" class="num" style="width:auto;max-width:100%">
+        <button class="btn-sm hot" id="upBtn" type="button">Upload audio</button>
+      </div>
+      <p class="hint" id="upMsg"></p>
+    </div>
+  </aside>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
